@@ -1,10 +1,20 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useMemo, useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 interface SignupModalProps {
   isOpen: boolean;
   onClose: () => void;
+}
+
+function getPasswordChecks(password: string) {
+  return {
+    minLength: password.length >= 8,
+    hasUpper: /[A-Z]/.test(password),
+    hasLower: /[a-z]/.test(password),
+    hasNumber: /\d/.test(password),
+    hasSymbol: /[^A-Za-z0-9]/.test(password),
+  };
 }
 
 export default function SignupModal({ isOpen, onClose }: SignupModalProps) {
@@ -16,6 +26,14 @@ export default function SignupModal({ isOpen, onClose }: SignupModalProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const checks = useMemo(() => getPasswordChecks(password), [password]);
+  const isStrongPassword =
+    checks.minLength &&
+    checks.hasUpper &&
+    checks.hasLower &&
+    checks.hasNumber &&
+    checks.hasSymbol;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -40,6 +58,13 @@ export default function SignupModal({ isOpen, onClose }: SignupModalProps) {
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+
+    if (!isStrongPassword) {
+      setError(
+        'Please choose a strong password: at least 8 characters with uppercase, lowercase, a number, and a symbol.'
+      );
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError('Passwords do not match');
@@ -113,8 +138,36 @@ export default function SignupModal({ isOpen, onClose }: SignupModalProps) {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
+              aria-describedby="password-strength-warning"
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
             />
+
+            <div
+              id="password-strength-warning"
+              role="note"
+              className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+            >
+              <p className="font-medium text-amber-300">
+                Strong password required
+              </p>
+              <ul className="mt-1 space-y-0.5 text-amber-100/90">
+                <li className={checks.minLength ? 'text-emerald-300' : ''}>
+                  {checks.minLength ? '✓' : '•'} At least 8 characters
+                </li>
+                <li className={checks.hasUpper ? 'text-emerald-300' : ''}>
+                  {checks.hasUpper ? '✓' : '•'} One uppercase letter
+                </li>
+                <li className={checks.hasLower ? 'text-emerald-300' : ''}>
+                  {checks.hasLower ? '✓' : '•'} One lowercase letter
+                </li>
+                <li className={checks.hasNumber ? 'text-emerald-300' : ''}>
+                  {checks.hasNumber ? '✓' : '•'} One number
+                </li>
+                <li className={checks.hasSymbol ? 'text-emerald-300' : ''}>
+                  {checks.hasSymbol ? '✓' : '•'} One special character
+                </li>
+              </ul>
+            </div>
           </div>
 
           <div>
