@@ -15,4 +15,8 @@ export default defineConfig({
       '/api': 'https://mern-backend-p53t.onrender.com',
     },
   },
+  preview: {
+    host: true,
+    allowedHosts: ['mern-frontend-pqcg.onrender.com'],
+  },
 })
