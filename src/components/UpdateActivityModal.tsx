@@ -1,5 +1,5 @@
 import { type SubmitEvent, useEffect, useState } from 'react';
-import type { ActivityType } from '../api/activityTypes';
+import type { ActivityType } from '../types/activityType';
 import type { Activity, UpdateActivityInput } from '../types/activity';
 import {
   getActivityTypeId,
