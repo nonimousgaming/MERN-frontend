@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import UpdateActivityModal from '../components/UpdateActivityModal';
 import { useActivity } from '../hooks/useActivity';
 import { Link } from 'react-router-dom';
@@ -7,17 +7,8 @@ import { formatCreatedDate } from '../utils/formatDate';
 
 export default function ActivityDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { activity, loading, updating, error, updateActivity } = useActivity(id);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate('/activities');
-    }
-  };
 
   if (loading) return <p className="text-slate-400">Loading...</p>;
   if (error && !activity) return <p className="text-rose-400">{error}</p>;

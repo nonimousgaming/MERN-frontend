@@ -47,10 +47,13 @@ export default function UpdateActivityModal({
     setFormError(null);
 
     const trimmedTitle = title.trim();
-    const trimmedDescription = description.trim();
+    if(description) {
+      
+    }
+
     const parsedType = Number(type);
 
-    if (!trimmedTitle || !trimmedDescription) {
+    if (!trimmedTitle || !description) {
       setFormError('Title and description are required.');
       return;
     }
@@ -62,8 +65,8 @@ export default function UpdateActivityModal({
 
     const ok = await onSubmit({
       title: trimmedTitle,
-      description: trimmedDescription,
-      type: parsedType,
+      description: description.trim(),
+      type,
     });
 
     if (ok) {

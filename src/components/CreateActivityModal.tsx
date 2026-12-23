@@ -53,7 +53,7 @@ export default function CreateActivityModal({
     const ok = await onSubmit({
       title: trimmedTitle,
       description: trimmedDescription,
-      type: parsedType,
+      type,
     });
 
     if (ok) {
