@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CreateActivityModal from '../components/CreateActivityModal';
 import { useActivities } from '../hooks/useActivities';
 import { formatCreatedDate } from '../utils/formatDate';
+import {
+  getActivityTypeNameById,
+  readStoredActivityTypes,
+} from '../utils/activityTypeStorage';
 
 export default function ActivitiesPage() {
   const {
@@ -16,6 +20,11 @@ export default function ActivitiesPage() {
     refetch,
   } = useActivities();
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const storedActivityTypes = useMemo(
+    () => readStoredActivityTypes() ?? [],
+    [activities.length]
+  );
 
   const handleDelete = async (id: string, title: string) => {
     const confirmed = window.confirm(`Delete "${title}"?`);
@@ -38,7 +47,6 @@ export default function ActivitiesPage() {
       </div>
     );
   }
-
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
@@ -59,6 +67,10 @@ export default function ActivitiesPage() {
         <ul className="grid gap-3">
           {activities.map((activity) => {
             const isDeleting = deletingId === activity._id;
+            const typeName = getActivityTypeNameById(
+              activity.type,
+              storedActivityTypes
+            );
 
             return (
               <li
@@ -68,13 +80,13 @@ export default function ActivitiesPage() {
                 <Link to={`/activities/${activity._id}`} className="min-w-0 flex-1">
                   <h2 className="text-lg font-semibold">{activity.title}</h2>
                   <p className="text-slate-300">{activity.description}</p>
-                  <p className="mt-1 text-xs text-slate-400">Type: {activity.type}</p>
+                  <p className="mt-1 text-xs text-slate-400">Type: {typeName}</p>
                   <time
-                  dateTime={activity.createdAt}
-                  className="shrink-0 text-xs text-slate-400"
-                >
-                  {formatCreatedDate(activity.createdAt)}
-                </time>
+                    dateTime={activity.createdAt}
+                    className="shrink-0 text-xs text-slate-400"
+                  >
+                    {formatCreatedDate(activity.createdAt)}
+                  </time>
                 </Link>
 
                 <button

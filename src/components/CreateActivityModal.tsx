@@ -1,5 +1,7 @@
-import { type SubmitEvent , useEffect, useState } from 'react';
+import { type SubmitEvent, useEffect, useState } from 'react';
+import type { ActivityType } from '../types/activityType';
 import type { CreateActivityInput } from '../types/activity';
+import { readStoredActivityTypes } from '../utils/activityTypeStorage';
 
 interface CreateActivityModalProps {
   isOpen: boolean;
@@ -16,8 +18,17 @@ export default function CreateActivityModal({
 }: CreateActivityModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [type, setType] = useState('1');
+  const [type, setType] = useState('');
+  const [activityTypes, setActivityTypes] = useState<ActivityType[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const storedTypes = readStoredActivityTypes() ?? [];
+    setActivityTypes(storedTypes);
+    setType((prev) => prev || storedTypes[0]?._id || '');
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,15 +49,14 @@ export default function CreateActivityModal({
 
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
-    const parsedType = Number(type);
 
     if (!trimmedTitle || !trimmedDescription) {
       setFormError('Title and description are required.');
       return;
     }
 
-    if (!Number.isInteger(parsedType)) {
-      setFormError('Type must be a whole number.');
+    if (!type) {
+      setFormError('Please select an activity type.');
       return;
     }
 
@@ -59,7 +69,7 @@ export default function CreateActivityModal({
     if (ok) {
       setTitle('');
       setDescription('');
-      setType('1');
+      setType(activityTypes[0]?._id ?? '');
       onClose();
     } else {
       setFormError('Could not save activity. Please try again.');
@@ -126,17 +136,25 @@ export default function CreateActivityModal({
 
           <div>
             <label htmlFor="activity-type" className="mb-1 block text-sm text-slate-300">
-              Type (Int32)
+              Type
             </label>
-            <input
+            <select
               id="activity-type"
-              type="number"
-              step={1}
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+              disabled={submitting || activityTypes.length === 0}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none disabled:opacity-50"
               required
-            />
+            >
+              {activityTypes.length === 0 && (
+                <option value="">No activity types available</option>
+              )}
+              {activityTypes.map((item) => (
+                <option key={item._id} value={item._id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {formError && <p className="text-sm text-rose-400">{formError}</p>}
@@ -152,7 +170,7 @@ export default function CreateActivityModal({
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !type}
               className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? 'Saving...' : 'Create'}
