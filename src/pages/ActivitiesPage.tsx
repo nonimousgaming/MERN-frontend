@@ -1,12 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CreateActivityModal from '../components/CreateActivityModal';
+import type { ActivityType } from '../types/activityType';
 import { useActivities } from '../hooks/useActivities';
 import { formatCreatedDate } from '../utils/formatDate';
 import {
   getActivityTypeNameById,
   readStoredActivityTypes,
 } from '../utils/activityTypeStorage';
+
+const POLL_INTERVAL_MS = 100;
+const MAX_WAIT_MS = 5000;
 
 export default function ActivitiesPage() {
   const {
@@ -20,11 +24,54 @@ export default function ActivitiesPage() {
     refetch,
   } = useActivities();
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const storedActivityTypes = useMemo(
-    () => readStoredActivityTypes() ?? [],
-    [activities.length]
+  const [activityTypes, setActivityTypes] = useState<ActivityType[]>(
+    () => readStoredActivityTypes() ?? []
   );
+  const [waitingForTypes, setWaitingForTypes] = useState(
+    () => (readStoredActivityTypes()?.length ?? 0) === 0
+  );
+
+  useEffect(() => {
+    if (activityTypes.length > 0) {
+      setWaitingForTypes(false);
+      return;
+    }
+
+    const startedAt = Date.now();
+
+    const syncFromStorage = () => {
+      const stored = readStoredActivityTypes();
+      if (stored && stored.length > 0) {
+        setActivityTypes(stored);
+        setWaitingForTypes(false);
+        return true;
+      }
+      return false;
+    };
+
+    if (syncFromStorage()) return;
+
+    const intervalId = window.setInterval(() => {
+      if (syncFromStorage() || Date.now() - startedAt >= MAX_WAIT_MS) {
+        window.clearInterval(intervalId);
+        setWaitingForTypes(false);
+      }
+    }, POLL_INTERVAL_MS);
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === 'activity_types_v1') {
+        if (syncFromStorage()) {
+          window.clearInterval(intervalId);
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [activityTypes.length, isModalOpen]);
 
   const handleDelete = async (id: string, title: string) => {
     const confirmed = window.confirm(`Delete "${title}"?`);
@@ -32,7 +79,10 @@ export default function ActivitiesPage() {
     await removeActivity(id);
   };
 
-  if (loading) return <p className="text-slate-400">Loading activities...</p>;
+  if (loading || waitingForTypes) {
+    return <p className="text-slate-400">Loading activities...</p>;
+  }
+
   if (error && activities.length === 0) {
     return (
       <div className="space-y-3">
@@ -47,6 +97,7 @@ export default function ActivitiesPage() {
       </div>
     );
   }
+
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
@@ -69,7 +120,7 @@ export default function ActivitiesPage() {
             const isDeleting = deletingId === activity._id;
             const typeName = getActivityTypeNameById(
               activity.type,
-              storedActivityTypes
+              activityTypes
             );
 
             return (

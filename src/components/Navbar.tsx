@@ -22,17 +22,6 @@ export default function Navbar() {
 
         {isAuthenticated ? (
           <div className="flex items-center gap-4">
-            <NavLink
-              to="/activities"
-              className={({ isActive }) =>
-                `text-sm transition ${
-                  isActive ? 'font-medium text-sky-400' : 'text-slate-300 hover:text-slate-100'
-                }`
-              }
-            >
-              Activities
-            </NavLink>
-
             {user?.email && (
               <span className="hidden text-xs text-slate-400 sm:inline">
                 {user.email}
