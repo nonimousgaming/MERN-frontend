@@ -18,10 +18,13 @@ interface AuthContextValue {
   closeSignupModal: () => void;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
+  updateUser: (nextUser: AuthUser | null) => void;
   logout: () => void;
 }
+
 const USER_STORAGE_KEY = 'user';
 const TOKEN_STORAGE_KEY = 'token';
+const ACTIVITY_TYPE_STORAGE_KEY = 'activity_types_v1';
 
 function readInitialUser(): AuthUser | null {
   const token = getStoredToken();
@@ -45,48 +48,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const openSignupModal = useCallback(() => setIsSignupOpen(true), []);
   const closeSignupModal = useCallback(() => setIsSignupOpen(false), []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const authUser = await loginRequest(email, password);
-    localStorage.setItem(TOKEN_STORAGE_KEY, authUser.token);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authUser));
-    setUser(authUser);
+  const persistUser = useCallback((nextUser: AuthUser | null) => {
+    if (nextUser) {
+      if (nextUser.token) {
+        localStorage.setItem(TOKEN_STORAGE_KEY, nextUser.token);
+      }
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+      localStorage.removeItem(ACTIVITY_TYPE_STORAGE_KEY);
+    }
+    setUser(nextUser);
   }, []);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const authUser = await loginRequest(email, password);
+      persistUser(authUser);
+    },
+    [persistUser]
+  );
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
-    setUser(null);
-  }, []);
+    persistUser(null);
+  }, [persistUser]);
 
-  const signup = useCallback(async (email: string, password: string) => {
-    const authUser = await signupRequest(email, password);
-    localStorage.setItem(TOKEN_STORAGE_KEY, authUser.token);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authUser));
-    setUser(authUser);
-  }, []);
+  const signup = useCallback(
+    async (email: string, password: string) => {
+      const authUser = await signupRequest(email, password);
+      persistUser(authUser);
+    },
+    [persistUser]
+  );
 
-const value = useMemo<AuthContextValue>(
-  () => ({
-    user,
-    token: user?.token ?? null,
-    isAuthenticated: Boolean(user?.token),
-    isSignupOpen,
-    openSignupModal,
-    closeSignupModal,
-    login,
-    signup,
-    logout,
-  }),
-  [
-    user,
-    isSignupOpen,
-    openSignupModal,
-    closeSignupModal,
-    login,
-    signup,
-    logout,
-  ]
-);
+  const updateUser = useCallback(
+    (nextUser: AuthUser | null) => {
+      persistUser(nextUser);
+    },
+    [persistUser]
+  );
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      token: user?.token ?? null,
+      isAuthenticated: Boolean(user?.token),
+      isSignupOpen,
+      openSignupModal,
+      closeSignupModal,
+      login,
+      signup,
+      updateUser,
+      logout,
+    }),
+    [
+      user,
+      isSignupOpen,
+      openSignupModal,
+      closeSignupModal,
+      login,
+      signup,
+      updateUser,
+      logout,
+    ]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
