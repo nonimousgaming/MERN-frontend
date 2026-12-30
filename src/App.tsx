@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ActivitiesPage from './pages/ActivitiesPage';
 import ActivityDetailPage from './pages/ActivityDetailPage';
+import ProfilePage from './pages/ProfilePage';
 import HomePage from './pages/HomePage';
 import Navbar from './components/Navbar';
 import SignupModal from './components/SignupModal'
@@ -34,8 +35,12 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 }
 
 function AppShell() {
-  const { isSignupOpen, closeSignupModal } = useAuth();
+  const { isAuthenticated, isSignupOpen, closeSignupModal } = useAuth();
   useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+
     if (readStoredActivityTypes() !== null) {
       return;
     }
@@ -53,7 +58,7 @@ function AppShell() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [isAuthenticated]);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
@@ -74,6 +79,14 @@ function AppShell() {
             element={
               <ProtectedRoute>
                 <ActivityDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />
