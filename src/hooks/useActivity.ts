@@ -11,7 +11,6 @@ export function useActivity(id: string | undefined) {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) {
@@ -64,7 +63,6 @@ export function useActivity(id: string | undefined) {
   );
 
   const deleteActivity = useCallback(async (id: string) => {
-      setDeletingId(id);
       setError(null);
   
       try {
@@ -72,7 +70,7 @@ export function useActivity(id: string | undefined) {
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Failed to delete activity');
       } finally {
-        setDeletingId((current) => (current === id ? null : current));
+
       }
     }, []);
 
