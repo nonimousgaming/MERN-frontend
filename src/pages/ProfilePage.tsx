@@ -41,6 +41,7 @@ export default function ProfilePage() {
   const hasName = Boolean(user.name?.trim());
   const hasAge = user.age != null;
   const hasWeight = user.weight != null;
+  const hasAnyField = hasName || hasAge || hasWeight;
   const hasMissingFields = !hasName || !hasAge || !hasWeight;
   const showFormControls = isEditing || hasMissingFields;
 
@@ -124,7 +125,7 @@ export default function ProfilePage() {
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">Profile</h1>
 
-          {!isEditing && (
+          {!isEditing && hasAnyField && (
             <button
               type="button"
               onClick={startEditing}
