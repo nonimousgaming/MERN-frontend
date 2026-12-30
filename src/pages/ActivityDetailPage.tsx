@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import UpdateActivityModal from '../components/UpdateActivityModal';
 import { useActivity } from '../hooks/useActivity';
 import {
@@ -8,10 +8,52 @@ import {
 } from '../utils/activityTypeStorage';
 import { formatCreatedDate } from '../utils/formatDate';
 
+function EditIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-4 w-4"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-4 w-4"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="M19 6l-1 14H6L5 6" />
+      <path d="M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
 export default function ActivityDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { activity, loading, updating, error, updateActivity } = useActivity(id);
+  const navigate = useNavigate();
+  const { activity, loading, updating, error, updateActivity, deleteActivity } =
+    useActivity(id);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const storedActivityTypes = useMemo(
     () => readStoredActivityTypes() ?? [],
@@ -23,6 +65,24 @@ export default function ActivityDetailPage() {
   if (!activity) return <p className="text-slate-400">No record found.</p>;
 
   const typeName = getActivityTypeNameById(activity.type, storedActivityTypes);
+
+  const handleDelete = async () => {
+    if (!activity._id || deleting) return;
+    const confirmed = window.confirm(`Delete "${activity.title}"?`);
+    if (!confirmed) return;
+
+    setDeleteError(null);
+    setDeleting(true);
+
+    try {
+      await deleteActivity(activity._id);
+      navigate('/activities', { replace: true });
+    } catch {
+      setDeleteError('Could not delete activity. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -36,16 +96,32 @@ export default function ActivityDetailPage() {
       <article className="space-y-4 rounded-lg border border-slate-800 p-6">
         <div className="flex items-start justify-between gap-4">
           <h1 className="text-2xl font-bold">{activity.title}</h1>
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-800"
-          >
-            Update
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={updating || deleting}
+              onClick={() => setIsModalOpen(true)}
+              aria-label="Update activity"
+              title="Update activity"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-100 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <EditIcon />
+            </button>
+            <button
+              type="button"
+              disabled={updating || deleting}
+              onClick={handleDelete}
+              aria-label="Delete activity"
+              title={deleting ? 'Deleting...' : 'Delete activity'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-500/40 text-rose-300 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <TrashIcon />
+            </button>
+          </div>
         </div>
 
         {error && <p className="text-sm text-rose-400">{error}</p>}
+        {deleteError && <p className="text-sm text-rose-400">{deleteError}</p>}
 
         <p className="text-slate-300">{activity.description}</p>
         <p className="text-sm text-slate-400">Type: {typeName}</p>

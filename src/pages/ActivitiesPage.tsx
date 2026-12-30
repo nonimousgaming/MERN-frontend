@@ -12,15 +12,30 @@ import {
 const POLL_INTERVAL_MS = 100;
 const MAX_WAIT_MS = 5000;
 
+function PlusIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
 export default function ActivitiesPage() {
   const {
     activities,
     loading,
     error,
     creating,
-    deletingId,
     addActivity,
-    removeActivity,
     refetch,
   } = useActivities();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -73,12 +88,6 @@ export default function ActivitiesPage() {
     };
   }, [activityTypes.length, isModalOpen]);
 
-  const handleDelete = async (id: string, title: string) => {
-    const confirmed = window.confirm(`Delete "${title}"?`);
-    if (!confirmed) return;
-    await removeActivity(id);
-  };
-
   if (loading || waitingForTypes) {
     return <p className="text-slate-400">Loading activities...</p>;
   }
@@ -105,9 +114,11 @@ export default function ActivitiesPage() {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-sky-400"
+          aria-label="New activity"
+          title="New activity"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500 text-slate-950 transition hover:bg-sky-400"
         >
-          New
+          <PlusIcon />
         </button>
       </div>
       {error && <p className="text-sm text-rose-400">{error}</p>}
@@ -117,7 +128,6 @@ export default function ActivitiesPage() {
       ) : (
         <ul className="grid gap-3">
           {activities.map((activity) => {
-            const isDeleting = deletingId === activity._id;
             const typeName = getActivityTypeNameById(
               activity.type,
               activityTypes
@@ -126,28 +136,19 @@ export default function ActivitiesPage() {
             return (
               <li
                 key={activity._id}
-                className="flex items-start justify-between gap-4 rounded-lg border border-slate-800 p-4 transition hover:border-slate-600"
+                className="rounded-lg border border-slate-800 p-4 transition hover:border-slate-600"
               >
-                <Link to={`/activities/${activity._id}`} className="min-w-0 flex-1">
+                <Link to={`/activities/${activity._id}`} className="block min-w-0">
                   <h2 className="text-lg font-semibold">{activity.title}</h2>
                   <p className="text-slate-300">{activity.description}</p>
                   <p className="mt-1 text-xs text-slate-400">Type: {typeName}</p>
                   <time
                     dateTime={activity.createdAt}
-                    className="shrink-0 text-xs text-slate-400"
+                    className="mt-1 inline-block text-xs text-slate-400"
                   >
                     {formatCreatedDate(activity.createdAt)}
                   </time>
                 </Link>
-
-                <button
-                  type="button"
-                  disabled={isDeleting}
-                  onClick={() => handleDelete(activity._id, activity.title)}
-                  className="shrink-0 rounded border border-rose-500/40 px-3 py-1.5 text-sm text-rose-300 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isDeleting ? 'Deleting...' : 'Delete'}
-                </button>
               </li>
             );
           })}
