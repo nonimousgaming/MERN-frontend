@@ -21,7 +21,7 @@ function EditIcon() {
       className="h-4 w-4"
     >
       <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
     </svg>
   );
 }
@@ -46,6 +46,33 @@ function TrashIcon() {
   );
 }
 
+function formatMetric(value: number | null | undefined, suffix = ''): string {
+  if (value == null) return '—';
+  return suffix ? `${value} ${suffix}` : String(value);
+}
+
+function formatPace(
+  distance: number | null | undefined,
+  duration: number | null | undefined
+): string {
+  if (distance == null || duration == null) return '—';
+  if (
+    !Number.isFinite(distance) ||
+    !Number.isFinite(duration) ||
+    distance <= 0 ||
+    duration <= 0
+  ) {
+    return '—';
+  }
+
+  const paceMinutesPerKm = duration / distance;
+  const totalSeconds = Math.round(paceMinutesPerKm * 60);
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+
+  return `${mins}:${String(secs).padStart(2, '0')} /km`;
+}
+
 export default function ActivityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -64,7 +91,23 @@ export default function ActivityDetailPage() {
   if (error && !activity) return <p className="text-rose-400">{error}</p>;
   if (!activity) return <p className="text-slate-400">No record found.</p>;
 
-  const typeName = getActivityTypeNameById(activity.type, storedActivityTypes);
+  const typeId =
+    typeof activity.type === 'string'
+      ? activity.type
+      : (activity.type as { _id?: string })?._id ?? '';
+  const matchedType = storedActivityTypes.find((item) => item._id === typeId);
+  const typeName =
+    matchedType?.name ?? getActivityTypeNameById(activity.type, storedActivityTypes);
+  const unitType = matchedType?.unitType;
+
+  const showReps = unitType === 0;
+  const showDistanceAndDuration = unitType === 1;
+
+  const distanceNum =
+    activity.distance == null ? null : Number(activity.distance.valueOf());
+  const durationNum =
+    activity.duration == null ? null : Number(activity.duration.valueOf());
+  const paceLabel = formatPace(distanceNum, durationNum);
 
   const handleDelete = async () => {
     if (!activity._id || deleting) return;
@@ -95,7 +138,18 @@ export default function ActivityDetailPage() {
 
       <article className="space-y-4 rounded-lg border border-slate-800 p-6">
         <div className="flex items-start justify-between gap-4">
-          <h1 className="text-2xl font-bold">{activity.title}</h1>
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold">{activity.title}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
+              <span>{typeName}</span>
+              <span aria-hidden="true" className="text-slate-600">
+                •
+              </span>
+              <time dateTime={activity.createdAt}>
+                {formatCreatedDate(activity.createdAt)}
+              </time>
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -124,10 +178,44 @@ export default function ActivityDetailPage() {
         {deleteError && <p className="text-sm text-rose-400">{deleteError}</p>}
 
         <p className="text-slate-300">{activity.description}</p>
-        <p className="text-sm text-slate-400">Type: {typeName}</p>
-        <time dateTime={activity.createdAt}>
-          {formatCreatedDate(activity.createdAt)}
-        </time>
+
+        {showReps && (
+          <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3">
+            <p className="text-xs uppercase tracking-wider text-slate-400">Reps</p>
+            <p className="mt-1 text-base font-medium text-slate-100">
+              {formatMetric(activity.reps)}
+            </p>
+          </div>
+        )}
+
+        {showDistanceAndDuration && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3">
+              <p className="text-xs uppercase tracking-wider text-slate-400">
+                Distance
+              </p>
+              <p className="mt-1 text-base font-medium text-slate-100">
+                {formatMetric(activity.distance, 'km')}
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3">
+              <p className="text-xs uppercase tracking-wider text-slate-400">
+                Duration
+              </p>
+              <p className="mt-1 text-base font-medium text-slate-100">
+                {formatMetric(activity.duration, 'min')}
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3">
+              <p className="text-xs uppercase tracking-wider text-slate-400">
+                Pace
+              </p>
+              <p className="mt-1 text-base font-medium text-slate-100">
+                {paceLabel}
+              </p>
+            </div>
+          </div>
+        )}
       </article>
 
       <UpdateActivityModal

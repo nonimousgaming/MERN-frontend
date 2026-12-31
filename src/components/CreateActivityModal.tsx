@@ -1,4 +1,4 @@
-import { type SubmitEvent, useEffect, useState } from 'react';
+import { type SubmitEvent, useEffect, useMemo, useState } from 'react';
 import type { ActivityType } from '../types/activityType';
 import type { CreateActivityInput } from '../types/activity';
 import { readStoredActivityTypes } from '../utils/activityTypeStorage';
@@ -10,6 +10,13 @@ interface CreateActivityModalProps {
   onSubmit: (input: CreateActivityInput) => Promise<boolean>;
 }
 
+function parseNullableInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 export default function CreateActivityModal({
   isOpen,
   submitting,
@@ -19,6 +26,9 @@ export default function CreateActivityModal({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState('');
+  const [reps, setReps] = useState('');
+  const [distance, setDistance] = useState('');
+  const [duration, setDuration] = useState('');
   const [activityTypes, setActivityTypes] = useState<ActivityType[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -41,7 +51,33 @@ export default function CreateActivityModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, submitting, onClose]);
 
+  const selectedType = useMemo(
+    () => activityTypes.find((item) => item._id === type),
+    [activityTypes, type]
+  );
+
+  const unitType = selectedType?.unitType;
+  const showReps = unitType === 0;
+  const showDistanceAndDuration = unitType === 1;
+
   if (!isOpen) return null;
+
+  const handleTypeChange = (nextTypeId: string) => {
+    setType(nextTypeId);
+    const nextType = activityTypes.find((item) => item._id === nextTypeId);
+
+    // Clear fields that do not apply to the newly selected unit type
+    if (nextType?.unitType === 0) {
+      setDistance('');
+      setDuration('');
+    } else if (nextType?.unitType === 1) {
+      setReps('');
+    } else {
+      setReps('');
+      setDistance('');
+      setDuration('');
+    }
+  };
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -50,8 +86,8 @@ export default function CreateActivityModal({
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
 
-    if (!trimmedTitle || !trimmedDescription) {
-      setFormError('Title and description are required.');
+    if (!trimmedTitle) {
+      setFormError('Title is required.');
       return;
     }
 
@@ -60,15 +96,50 @@ export default function CreateActivityModal({
       return;
     }
 
+    const repsValue = showReps ? parseNullableInput(reps) : null;
+    const distanceValue = showDistanceAndDuration
+      ? parseNullableInput(distance)
+      : null;
+    const durationValue = showDistanceAndDuration
+      ? parseNullableInput(duration)
+      : null;
+
+    if (showReps && reps.trim() !== '' && repsValue === null) {
+      setFormError('Reps must be a non-negative number.');
+      return;
+    }
+    if (
+      showDistanceAndDuration &&
+      distance.trim() !== '' &&
+      distanceValue === null
+    ) {
+      setFormError('Distance must be a non-negative number.');
+      return;
+    }
+    if (
+      showDistanceAndDuration &&
+      duration.trim() !== '' &&
+      durationValue === null
+    ) {
+      setFormError('Duration must be a non-negative number.');
+      return;
+    }
+
     const ok = await onSubmit({
       title: trimmedTitle,
       description: trimmedDescription,
       type,
+      reps: repsValue,
+      distance: distanceValue,
+      duration: durationValue,
     });
 
     if (ok) {
       setTitle('');
       setDescription('');
+      setReps('');
+      setDistance('');
+      setDuration('');
       setType(activityTypes[0]?._id ?? '');
       onClose();
     } else {
@@ -130,7 +201,6 @@ export default function CreateActivityModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="5km easy pace around the park"
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
-              required
             />
           </div>
 
@@ -141,7 +211,7 @@ export default function CreateActivityModal({
             <select
               id="activity-type"
               value={type}
-              onChange={(e) => setType(e.target.value)}
+              onChange={(e) => handleTypeChange(e.target.value)}
               disabled={submitting || activityTypes.length === 0}
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none disabled:opacity-50"
               required
@@ -156,6 +226,84 @@ export default function CreateActivityModal({
               ))}
             </select>
           </div>
+
+          {showReps && (
+            <div>
+              <label htmlFor="activity-reps" className="mb-1 block text-sm text-slate-300">
+                Reps
+              </label>
+              <input
+                id="activity-reps"
+                type="number"
+                min={0}
+                step="1"
+                value={reps}
+                onChange={(e) => setReps(e.target.value)}
+                placeholder="12"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+          )}
+
+          {showDistanceAndDuration && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="activity-distance"
+                  className="mb-1 flex items-baseline justify-between text-sm text-slate-300"
+                >
+                  <span>Distance</span>
+                  <span className="text-xs text-slate-400">km</span>
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    id="activity-distance"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={distance}
+                    onChange={(e) => setDistance(e.target.value)}
+                    placeholder="5.0"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pr-11 pl-3 text-sm focus:border-sky-500 focus:outline-none"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 text-xs font-medium text-slate-400"
+                  >
+                    km
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="activity-duration"
+                  className="mb-1 flex items-baseline justify-between text-sm text-slate-300"
+                >
+                  <span>Duration</span>
+                  <span className="text-xs text-slate-400">min</span>
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    id="activity-duration"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    placeholder="30"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pr-12 pl-3 text-sm focus:border-sky-500 focus:outline-none"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 text-xs font-medium text-slate-400"
+                  >
+                    min
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {formError && <p className="text-sm text-rose-400">{formError}</p>}
 

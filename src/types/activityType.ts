@@ -3,4 +3,5 @@ export interface ActivityType {
   name: string;
   slug: string;
   sortOrder?: number;
+  unitType: number;
 }
