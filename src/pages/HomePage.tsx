@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Spinner from '../components/Spinner';
 import { useAuth } from '../context/AuthContext';
 
@@ -43,6 +43,14 @@ export default function HomePage() {
         <p className="text-sm leading-relaxed text-slate-400">
           Sign in to view your workspace, create new entries, and manage activity details.
         </p>
+        <div className="pt-1">
+          <Link
+            to="/about"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-400 transition hover:text-sky-300 hover:underline"
+          >
+            About this project →
+          </Link>
+        </div>
       </div>
 
       <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-xl">

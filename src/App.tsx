@@ -94,9 +94,7 @@ function AppShell() {
           <Route
             path="/about"
             element={
-              <ProtectedRoute>
-                <AboutPage />
-              </ProtectedRoute>
+              <AboutPage />
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
