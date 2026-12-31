@@ -95,6 +95,14 @@ export default function Navbar() {
                 >
                   Profile
                 </Link>
+                <Link
+                  to="/about"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="block px-4 py-2 text-sm text-slate-200 transition hover:bg-slate-800"
+                >
+                  About
+                </Link>
                 <button
                   type="button"
                   role="menuitem"

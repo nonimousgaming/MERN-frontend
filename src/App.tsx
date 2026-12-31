@@ -5,6 +5,7 @@ import ActivitiesPage from './pages/ActivitiesPage';
 import ActivityDetailPage from './pages/ActivityDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import HomePage from './pages/HomePage';
+import AboutPage from './pages/AboutPage';
 import Navbar from './components/Navbar';
 import SignupModal from './components/SignupModal'
 import {
@@ -87,6 +88,14 @@ function AppShell() {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/about"
+            element={
+              <ProtectedRoute>
+                <AboutPage />
               </ProtectedRoute>
             }
           />
